@@ -1,20 +1,77 @@
+import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { PaperProvider } from 'react-native-paper';
 
-export default function App() {
-  return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
-  );
-}
+import { useAuthStore } from './src/store/authStore';
+import { useNotifications } from './src/hooks/useNotifications';
+import AppNavigator from './src/navigation/AppNavigator';
+import LoadingScreen from './src/screens/LoadingScreen';
+import { colors } from './src/constants/theme';
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+// Configuration React Query
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 2,
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      gcTime: 10 * 60 * 1000, // 10 minutes (remplace cacheTime)
+    },
+    mutations: {
+      retry: 1,
+    },
   },
 });
+
+export default function App() {
+  const { loading, initialize } = useAuthStore();
+  const { registerForPushNotifications } = useNotifications();
+
+  useEffect(() => {
+    // Initialiser l'authentification et les notifications
+    const initializeApp = async () => {
+      try {
+        await initialize();
+        await registerForPushNotifications();
+      } catch (error) {
+        console.error('Erreur lors de l\'initialisation:', error);
+      }
+    };
+
+    initializeApp();
+  }, []);
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <PaperProvider
+            theme={{
+              colors: {
+                primary: colors.primary[500],
+                secondary: colors.secondary[500],
+                surface: colors.surface.primary,
+                background: colors.background.primary,
+                error: colors.error,
+                onSurface: colors.text.primary,
+                onBackground: colors.text.primary,
+              },
+            }}
+          >
+            <NavigationContainer>
+              <StatusBar style="dark" backgroundColor={colors.primary[500]} />
+              <AppNavigator />
+            </NavigationContainer>
+          </PaperProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
