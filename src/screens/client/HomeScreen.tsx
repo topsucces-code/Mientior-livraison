@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react'; // Removed unused useRef
 import {
   View,
   Text,
@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 import { useLocation } from '../../hooks/useLocation';
 import { useAuthStore } from '../../store/authStore';
-import Button from '../../components/ui/Button';
+// import Button from '../../components/ui/Button'; // Removed unused Button
 
 const { width } = Dimensions.get('window');
 
@@ -51,7 +51,7 @@ interface Promotion {
 
 const HomeScreen: React.FC = () => {
   const { user } = useAuthStore();
-  const { location, address, getCurrentLocation } = useLocation();
+  const { address, getCurrentLocation } = useLocation(); // Removed unused location
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   

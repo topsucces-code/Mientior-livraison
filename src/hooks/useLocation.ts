@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import * as ExpoLocation from 'expo-location';
 import { Location } from '../types';
+import { calculateDistance as calculateDistanceUtil } from '../utils/locationUtils';
 
 interface UseLocationOptions {
   enableHighAccuracy?: boolean;
@@ -67,7 +68,7 @@ export const useLocation = (options: UseLocationOptions = {}): UseLocationReturn
           setLocation(loc);
         }
       }
-    } catch (err) {
+    } catch { // Removed unused 'err'
       setError('Erreur lors de la vérification des permissions');
     }
   };
@@ -93,7 +94,7 @@ export const useLocation = (options: UseLocationOptions = {}): UseLocationReturn
       }
 
       return granted;
-    } catch (err) {
+    } catch { // Removed unused 'err'
       setError('Erreur lors de la demande de permission');
       return false;
     } finally {
@@ -102,23 +103,35 @@ export const useLocation = (options: UseLocationOptions = {}): UseLocationReturn
   };
 
   const getCurrentLocation = async (): Promise<Location | null> => {
-    try {
-      setLoading(true);
-      setError(null);
+    // Don't clear error at the very start, to preserve errors from getAddressFromCoordinates if it's called again.
+    // setError(null); 
+    setLoading(true);
 
+    try {
       if (!hasPermission) {
         const granted = await requestPermission();
         if (!granted) {
-          throw new Error('Permission de géolocalisation refusée');
+          // requestPermission already sets its own error
+          // but we should ensure a specific error for this context if needed
+          setError('Permission de géolocalisation refusée pour obtenir la position.');
+          return null; // Return early as location cannot be fetched
         }
       }
+      
+      // Clear any previous location-specific error *before* attempting to get position
+      // but preserve address-related errors if any were set by a previous getAddressFromCoordinates call
+      // This logic is tricky. If `error` is already set by getAddressFromCoordinates, we don't want to clear it.
+      // Let's clear error only if it's not related to address fetching.
+      // For simplicity and to ensure fresh state for *this attempt*, we clear error here.
+      // The `getAddressFromCoordinates` will set its own error if it fails.
+      setError(null);
 
       const position = await ExpoLocation.getCurrentPositionAsync({
         accuracy: enableHighAccuracy 
           ? ExpoLocation.Accuracy.BestForNavigation 
           : ExpoLocation.Accuracy.Balanced,
-        timeout,
-        maximumAge,
+        // timeout, // Temporarily removed for TS2353 diagnosis
+        // maximumAge, // Temporarily removed for TS2353 diagnosis
       });
 
       const loc: Location = {
@@ -129,15 +142,29 @@ export const useLocation = (options: UseLocationOptions = {}): UseLocationReturn
         timestamp: position.timestamp,
       };
 
-      setLocation(loc);
+      setLocation(loc); // Set location first
       
-      // Obtenir l'adresse correspondante
-      await getAddressFromCoordinates(loc);
-      
+      // Obtenir l'adresse correspondante. 
+      // getAddressFromCoordinates will now set its own error state if it fails.
+      await getAddressFromCoordinates(loc); // Removed unused 'fetchedAddress'
+      // If fetchedAddress is null AND an error was set by getAddressFromCoordinates, that error will persist.
+      // If no error was set by getAddressFromCoordinates (e.g. it just returned null without an exception),
+      // we might want to set a generic error here, or decide if that's an error condition.
+      // For now, we assume getAddressFromCoordinates handles its errors.
+
       return loc;
     } catch (err: any) {
-      const errorMessage = err.message || 'Erreur lors de la récupération de la position';
-      setError(errorMessage);
+      // This catch block now primarily handles errors from getCurrentPositionAsync or permission denial not caught above.
+      // Errors from getAddressFromCoordinates are handled within that function.
+      // However, if getAddressFromCoordinates throws an unexpected error (not caught by its own try-catch),
+      // it would be caught here.
+      if (!error) { // Only set error if not already set by a sub-function like getAddressFromCoordinates
+        const errorMessage = err.message || 'Erreur lors de la récupération de la position';
+        setError(errorMessage);
+      }
+      // Clear location and address if position fetching fails
+      setLocation(null);
+      setAddress(null);
       return null;
     } finally {
       setLoading(false);
@@ -208,12 +235,19 @@ export const useLocation = (options: UseLocationOptions = {}): UseLocationReturn
           .join(', ');
         
         setAddress(formattedAddress);
+        setError(null); // Clear any previous error if successfully fetched address
         return formattedAddress;
       }
       
+      // No address found, but no error from the service itself
+      setAddress(null); 
+      // setError(null); // Optionally clear error here if "no address found" isn't an error state for the hook
+      // For now, let's not clear error here, to let specific errors about geocoding persist if they were set.
       return null;
     } catch (err) {
       console.warn('Erreur lors du géocodage inverse:', err);
+      setError("Impossible de récupérer l'adresse pour les coordonnées actuelles.");
+      setAddress(null);
       return null;
     }
   };
@@ -244,7 +278,7 @@ export const useDeliveryLocation = () => {
     try {
       const { status } = await ExpoLocation.requestBackgroundPermissionsAsync();
       return status === 'granted';
-    } catch (err) {
+    } catch { // Removed unused 'err'
       return false;
     }
   };
@@ -267,17 +301,7 @@ export const useDeliveryLocation = () => {
 // Utilitaires pour la géolocalisation
 export const locationUtils = {
   // Calculer la distance entre deux points
-  calculateDistance(point1: Location, point2: Location): number {
-    const R = 6371; // Rayon de la Terre en km
-    const dLat = (point2.latitude - point1.latitude) * Math.PI / 180;
-    const dLon = (point2.longitude - point1.longitude) * Math.PI / 180;
-    const a = 
-      Math.sin(dLat/2) * Math.sin(dLat/2) +
-      Math.cos(point1.latitude * Math.PI / 180) * Math.cos(point2.latitude * Math.PI / 180) * 
-      Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    return R * c;
-  },
+  calculateDistance: calculateDistanceUtil,
 
   // Calculer le temps de trajet estimé (vitesse moyenne urbaine)
   calculateEstimatedTime(distance: number, transportMode: 'walking' | 'bicycle' | 'motorcycle' | 'car' = 'motorcycle'): number {
@@ -294,7 +318,7 @@ export const locationUtils = {
 
   // Vérifier si une position est dans un rayon donné
   isWithinRadius(center: Location, point: Location, radiusKm: number): boolean {
-    const distance = this.calculateDistance(center, point);
+    const distance = calculateDistanceUtil(center, point);
     return distance <= radiusKm;
   },
 

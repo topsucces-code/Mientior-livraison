@@ -81,16 +81,14 @@ export const useAuthStore = create<AuthState>()(
       },
 
       updateProfile: async (updates: Partial<User>) => {
-        try {
-          const { user } = get();
-          if (!user) throw new Error('Utilisateur non connecté');
+        // Try block removed as the catch was useless and only re-threw the error.
+        // Errors will now propagate naturally.
+        const { user } = get();
+        if (!user) throw new Error('Utilisateur non connecté');
 
-          const updatedUser = await authService.updateProfile(user.id, updates);
-          
-          set({ user: updatedUser });
-        } catch (error) {
-          throw error;
-        }
+        const updatedUser = await authService.updateProfile(user.id, updates);
+        
+        set({ user: updatedUser });
       },
 
       setUser: (user: User | null) => {

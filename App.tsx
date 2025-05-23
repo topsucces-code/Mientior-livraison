@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
+import { navigationRef } from './src/navigation/navigationUtils'; // Import the navigationRef
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PaperProvider } from 'react-native-paper';
@@ -10,6 +11,7 @@ import { useAuthStore } from './src/store/authStore';
 import { useNotifications } from './src/hooks/useNotifications';
 import AppNavigator from './src/navigation/AppNavigator';
 import LoadingScreen from './src/screens/LoadingScreen';
+import ErrorBoundary from './src/components/ErrorBoundary'; // Import ErrorBoundary
 import { colors } from './src/constants/theme';
 
 // Configuration React Query
@@ -65,10 +67,12 @@ export default function App() {
               },
             }}
           >
-            <NavigationContainer>
-              <StatusBar style="dark" backgroundColor={colors.primary[500]} />
-              <AppNavigator />
-            </NavigationContainer>
+            <ErrorBoundary>
+              <NavigationContainer ref={navigationRef}> {/* Pass the ref here */}
+                <StatusBar style="dark" backgroundColor={colors.primary[500]} />
+                <AppNavigator />
+              </NavigationContainer>
+            </ErrorBoundary>
           </PaperProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

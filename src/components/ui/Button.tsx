@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   // Texte de base
   text: {
     fontFamily: typography.fontFamily.medium,
-    fontWeight: typography.fontWeight.medium,
+    fontWeight: typography.fontWeight.medium as '500',
     textAlign: 'center',
   },
 

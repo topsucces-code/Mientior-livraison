@@ -7,16 +7,17 @@ import {
   Produit,
   Commande,
   Livraison,
-  Paiement,
+  // Paiement, // Removed unused import
   Address,
   Notification,
-  Evaluation,
+  // Evaluation, // Removed unused import
   StatistiquesLivreur,
   AnalyticsMarchand,
   FiltresRecherche,
   ResultatRecherche,
-  Location
+  Location,
 } from '../types';
+import { calculateDistance } from '../utils/locationUtils';
 
 // Configuration Supabase
 const supabaseUrl = Constants.expoConfig?.extra?.supabaseUrl || process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -144,19 +145,73 @@ export const etablissementService = {
       query = query.in('type_etablissement', filters.type_etablissement);
     }
 
-    if (filters?.ouvert_maintenant) {
-      // Logique pour vérifier si ouvert maintenant
-      const now = new Date();
-      const dayOfWeek = now.toLocaleLowerCase();
-      // Cette logique devrait être raffinée selon votre structure de données
-    }
+    // Note: Le filtre 'ouvert_maintenant' sera appliqué côté client après la récupération des données
+    // car la logique est complexe pour une requête Supabase directe sans RPC.
 
     const { data, error } = await query;
     if (error) throw error;
 
-    // Si location fournie, calculer les distances et filtrer
-    if (location && data) {
-      const etablissementsAvecDistance = data.map(etab => ({
+    let etablissementsAffiches = data || [];
+
+    // Appliquer le filtre 'ouvert_maintenant' côté client
+    if (filters?.ouvert_maintenant && etablissementsAffiches.length > 0) {
+      const now = new Date();
+      // Ensure day names match keys in HorairesOuverture (e.g., "lundi", "mardi")
+      const joursSemaine = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+      const jourActuel = joursSemaine[now.getDay()];
+      const heureActuelle = now.getHours(); // 0-23
+      const minuteActuelle = now.getMinutes(); // 0-59
+
+      etablissementsAffiches = etablissementsAffiches.filter(etab => {
+        if (!etab.heures_ouverture || !etab.heures_ouverture[jourActuel]) {
+          return false; // Pas d'horaires définis pour aujourd'hui
+        }
+
+        const horairesAujourdhui = etab.heures_ouverture[jourActuel];
+        if (!horairesAujourdhui.ouvert) {
+          return false; // Marqué comme fermé pour toute la journée
+        }
+
+        if (!horairesAujourdhui.heures || horairesAujourdhui.heures.length === 0) {
+          // Si 'ouvert' est true et pas de créneaux spécifiques, considérer ouvert (ex: 24h)
+          // Ou gérer spécifiquement si ce cas a une autre signification.
+          return true; 
+        }
+
+        for (const periode of horairesAujourdhui.heures) {
+          const [ouvertureHeure, ouvertureMinute] = periode.ouverture.split(':').map(Number);
+          const [fermetureHeure, fermetureMinute] = periode.fermeture.split(':').map(Number);
+
+          const debutPeriodeEnMinutes = ouvertureHeure * 60 + ouvertureMinute;
+          let finPeriodeEnMinutes = fermetureHeure * 60 + fermetureMinute; // Peut être modifié si < debutPeriode
+          const maintenantEnMinutes = heureActuelle * 60 + minuteActuelle;
+          
+          // Cas où la fermeture est le lendemain (ex: 22:00 - 02:00)
+          // Si fermetureHeure est 00:00, cela signifie jusqu'à la fin de la journée (23:59)
+          // ou que la période se termine à minuit pile.
+          // Pour une période qui s'étend après minuit (ex: 22:00-02:00), finPeriodeEnMinutes sera < debutPeriodeEnMinutes.
+          
+          if (fermetureHeure === 0 && fermetureMinute === 0) { // Fin à minuit pile
+             finPeriodeEnMinutes = 24 * 60;
+          }
+
+          if (finPeriodeEnMinutes < debutPeriodeEnMinutes) { // S'étend après minuit (ex: de 22h à 2h du matin)
+            if (maintenantEnMinutes >= debutPeriodeEnMinutes || maintenantEnMinutes < finPeriodeEnMinutes) {
+              return true;
+            }
+          } else { // Période normale dans la même journée
+            if (maintenantEnMinutes >= debutPeriodeEnMinutes && maintenantEnMinutes < finPeriodeEnMinutes) {
+              return true;
+            }
+          }
+        }
+        return false; // Pas dans un créneau ouvert aujourd'hui
+      });
+    }
+
+    // Si location fournie, calculer les distances et filtrer/trier
+    if (location && etablissementsAffiches.length > 0) {
+      const etablissementsAvecDistance = etablissementsAffiches.map(etab => ({
         ...etab,
         distance: calculateDistance(
           location,
@@ -164,17 +219,17 @@ export const etablissementService = {
         )
       }));
 
-      // Filtrer par distance si spécifié
-      let filtered = etablissementsAvecDistance;
+      let etablissementsFiltresParDistance = etablissementsAvecDistance;
       if (filters?.distance_max) {
-        filtered = filtered.filter(etab => etab.distance <= filters.distance_max!);
+        etablissementsFiltresParDistance = etablissementsAvecDistance.filter(etab => etab.distance <= filters.distance_max!);
       }
-
+      
       // Trier par distance
-      return filtered.sort((a, b) => a.distance - b.distance);
+      return etablissementsFiltresParDistance.sort((a, b) => a.distance - b.distance);
     }
-
-    return data || [];
+    
+    // Si pas de location, retourner les établissements filtrés (ou non-filtrés si aucun filtre appliqué)
+    return etablissementsAffiches;
   },
 
   // Récupérer un établissement par ID
@@ -195,7 +250,7 @@ export const etablissementService = {
   },
 
   // Rechercher établissements
-  async search(query: string, location?: Location): Promise<ResultatRecherche> {
+  async search(query: string, _location?: Location): Promise<ResultatRecherche> { // Prefixed unused location
     const { data: etablissements, error: etabError } = await supabase
       .from('etablissements')
       .select('*')
@@ -333,7 +388,7 @@ export const commandeService = {
 // Services pour les livraisons
 export const livraisonService = {
   // Récupérer livraisons disponibles pour un livreur
-  async getAvailable(livreurLocation: Location): Promise<Livraison[]> {
+  async getAvailable(_livreurLocation: Location): Promise<Livraison[]> { // Prefixed unused livreurLocation
     const { data, error } = await supabase
       .from('livraisons')
       .select(`
@@ -529,9 +584,7 @@ export const statistiqueService = {
 // Utilitaires
 export const utils = {
   // Calculer la distance entre deux points
-  calculateDistance(point1: Location, point2: Location): number {
-    return calculateDistance(point1, point2);
-  },
+  calculateDistance, // Now refers to the imported function
 
   // Upload d'image
   async uploadImage(uri: string, bucket: string, path: string): Promise<string> {
@@ -566,17 +619,7 @@ export const utils = {
   },
 };
 
-// Fonction utilitaire pour calculer la distance
-function calculateDistance(point1: Location, point2: Location): number {
-  const R = 6371; // Rayon de la Terre en km
-  const dLat = (point2.latitude - point1.latitude) * Math.PI / 180;
-  const dLon = (point2.longitude - point1.longitude) * Math.PI / 180;
-  const a = 
-    Math.sin(dLat/2) * Math.sin(dLat/2) +
-    Math.cos(point1.latitude * Math.PI / 180) * Math.cos(point2.latitude * Math.PI / 180) * 
-    Math.sin(dLon/2) * Math.sin(dLon/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-  return R * c;
-}
+// La fonction calculateDistance est maintenant importée de ../utils/locationUtils
+// La définition locale redondante a été supprimée.
 
-export default supabase; 
+export default supabase;

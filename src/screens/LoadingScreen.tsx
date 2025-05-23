@@ -10,7 +10,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, typography, spacing } from '../constants/theme';
 
-const { width, height } = Dimensions.get('window');
+const { height } = Dimensions.get('window'); // Removed unused 'width'
 
 const LoadingScreen: React.FC = () => {
   const fadeAnim = useRef(new Animated.Value(0)).current;

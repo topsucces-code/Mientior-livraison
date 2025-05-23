@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
+import { navigate } from '../navigation/navigationUtils'; // Import the navigate function
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { useAuthStore } from '../store/authStore';
@@ -205,9 +206,9 @@ export const useNotifications = (): UseNotificationsReturn => {
   const cancelNotification = async (identifier: string): Promise<void> => {
     try {
       await Notifications.cancelScheduledNotificationAsync(identifier);
-    } catch (err: any) {
-      setError(err.message);
-      throw err;
+    } catch (error: any) { // Changed variable name from e/err to error
+      setError(error.message);
+      throw error;
     }
   };
 
@@ -263,26 +264,61 @@ export const useNotifications = (): UseNotificationsReturn => {
 
   const handleNotificationResponse = (response: Notifications.NotificationResponse) => {
     // Logique personnalisée quand l'utilisateur tape sur une notification
-    const { data } = response.notification.request.content;
-    
+    const { data }: { data: any } = response.notification.request.content; // Explicitly type data as any for now
+
+    console.log('Handling notification response with data:', data);
+
     // Navigation basée sur le type de notification
-    if (data.type) {
+    if (data && data.type) {
       switch (data.type) {
-        case 'commande_confirmee':
-        case 'commande_prete':
-          // Naviguer vers les détails de la commande
+        case notificationUtils.NotificationTypes.ORDER_CONFIRMED:
+        case notificationUtils.NotificationTypes.ORDER_READY:
+          // Assuming data.orderId exists. This might be data.orderNumber or similar.
+          if (data.orderId) {
+            console.log("Navigating to OrderDetailScreen with orderId:", data.orderId);
+            navigate('OrderDetailScreen', { orderId: data.orderId });
+          } else {
+            console.warn("Notification data for order is missing orderId:", data);
+          }
           break;
-        case 'livraison_en_cours':
-        case 'livraison_terminee':
-          // Naviguer vers le suivi de livraison
+        case notificationUtils.NotificationTypes.DELIVERY_IN_PROGRESS:
+        case notificationUtils.NotificationTypes.DELIVERY_COMPLETED:
+          // Assuming data.deliveryId exists.
+          if (data.deliveryId) {
+            console.log("Navigating to DeliveryTrackingScreen with deliveryId:", data.deliveryId);
+            navigate('DeliveryTrackingScreen', { deliveryId: data.deliveryId });
+          } else {
+            console.warn("Notification data for delivery tracking is missing deliveryId:", data);
+          }
           break;
-        case 'livreur_assigne':
-          // Naviguer vers les détails du livreur
+        case notificationUtils.NotificationTypes.DELIVERY_ASSIGNED:
+          // Assuming data.deliveryId exists.
+          if (data.deliveryId) {
+            console.log("Navigating to DeliveryDetailScreen with deliveryId:", data.deliveryId);
+            navigate('DeliveryDetailScreen', { deliveryId: data.deliveryId });
+          } else {
+            console.warn("Notification data for delivery assignment is missing deliveryId:", data);
+          }
+          break;
+        case notificationUtils.NotificationTypes.PROMOTION:
+          if (data.promotionId) {
+            console.log("Navigating to PromotionScreen with promotionId:", data.promotionId);
+            // Example: navigate('PromotionScreen', { promotionId: data.promotionId });
+          } else if (data.screen) { // More generic navigation
+            console.log(`Navigating to screen: ${data.screen} with params:`, data.params);
+            // Example: navigate(data.screen, data.params);
+          } else {
+            console.log("Promotion notification tapped, but no specific navigation path defined in data:", data);
+          }
           break;
         default:
-          // Navigation par défaut
+          console.log(`Notification type "${data.type}" received, no specific navigation handler.`);
+          // Optionally, navigate to a default screen e.g. home or notifications list
+          // navigate('HomeScreen');
           break;
       }
+    } else {
+      console.warn('Notification response data or data.type is missing.', data);
     }
   };
 
