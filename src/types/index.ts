@@ -162,6 +162,15 @@ export type StatutLivraison =
   | 'livree'
   | 'echec_livraison';
 
+// Type for optional data in livraisonService.updateStatus
+export type LivraisonUpdateData = Partial<Pick<Livraison, 
+  'heure_fin' | 
+  'photo_preuve' | 
+  'signature_client' | 
+  'code_verification' | 
+  'notes_livreur'
+>>;
+
 // Types pour les paiements
 export interface Paiement {
   id: string;
