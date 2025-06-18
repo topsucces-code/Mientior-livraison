@@ -5,6 +5,7 @@ export default {
     name: "Livraison Afrique",
     slug: "livraison-afrique",
     version: "1.0.0",
+    sdkVersion: "53.0.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "light",
@@ -68,7 +69,7 @@ export default {
             buildToolsVersion: "34.0.0"
           },
           ios: {
-            deploymentTarget: "13.0"
+            deploymentTarget: "15.1"
           }
         }
       ]
