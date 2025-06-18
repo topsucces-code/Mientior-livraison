@@ -4,46 +4,43 @@ const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 // Palette de couleurs inspirée de l'Afrique
 export const colors = {
-  // Couleurs principales
   primary: {
-    50: '#F0F9F3',
-    100: '#DCF1E4',
-    200: '#BCE3CB',
-    300: '#8DCEA8',
-    400: '#5BB47E',
-    500: '#2E7D32', // Vert principal
-    600: '#256C29',
-    700: '#1E5720',
-    800: '#1A4A1C',
-    900: '#153E17',
+    50: '#e6fdf9',
+    100: '#ccfbf1',
+    200: '#99f6e4',
+    300: '#5eead4',
+    400: '#2dd4bf',
+    500: '#0DCAA8',
+    600: '#0ba188',
+    700: '#0a7c6a',
+    800: '#085d4f',
+    900: '#064e42',
   },
-
-  // Couleurs secondaires (Orange/Rouge terracotta)
   secondary: {
-    50: '#FFF4E6',
-    100: '#FFE0B3',
-    200: '#FFCC80',
-    300: '#FFB74D',
-    400: '#FFA726',
-    500: '#FF9800', // Orange principal
-    600: '#FB8C00',
-    700: '#F57C00',
-    800: '#EF6C00',
-    900: '#E65100',
+    50: '#fff9e6',
+    100: '#ffedb3',
+    200: '#ffe180',
+    300: '#ffd54d',
+    400: '#ffc926',
+    500: '#ffbd00',
+    600: '#ffab00',
+    700: '#ff9900',
+    800: '#ff8800',
+    900: '#ff6d00',
   },
 
   // Couleurs d'accent (Rouge africain)
   accent: {
-    50: '#FFEBEE',
-    100: '#FFCDD2',
-    200: '#EF9A9A',
-    300: '#E57373',
-    400: '#EF5350',
-    500: '#D32F2F', // Rouge principal
-    600: '#C62828',
-    700: '#B71C1C',
-    800: '#AD1457',
-    900: '#880E4F',
+    50: '#f9fbe7',
+    100: '#f0f4c3',
+    200: '#e6ee9c',
+    300: '#dce775',
+    400: '#d4e157',
+    500: '#cddc39',
+    600: '#c0ca33',
+    700: '#afb42b',
+    800: '#9e9d24',
+    900: '#827717',
   },
 
   // Couleurs neutres
@@ -61,7 +58,7 @@ export const colors = {
   },
 
   // Couleurs système
-  success: '#4CAF50',
+  success: '#0DCAA8',
   warning: '#FF9800',
   error: '#F44336',
   info: '#2196F3',
@@ -73,7 +70,7 @@ export const colors = {
     preparing: '#FF9800',
     ready: '#9C27B0',
     inDelivery: '#3F51B5',
-    delivered: '#4CAF50',
+    delivered: '#0DCAA8',
     cancelled: '#F44336',
   },
 
@@ -136,12 +133,12 @@ export const typography = {
   },
 
   fontWeight: {
-    light: '300',
-    normal: '400',
-    medium: '500',
-    semibold: '600',
-    bold: '700',
-    extrabold: '800',
+    light: '300' as const,
+    normal: '400' as const,
+    medium: '500' as const,
+    semibold: '600' as const,
+    bold: '700' as const,
+    extrabold: '800' as const,
   },
 };
 
@@ -214,15 +211,15 @@ export const dimensions = {
     width: screenWidth,
     height: screenHeight,
   },
-  
+
   // Hauteurs communes
   headerHeight: 60,
   tabBarHeight: 70,
   statusBarHeight: 44, // iOS par défaut
-  
+
   // Largeurs
   maxContentWidth: screenWidth > 768 ? 768 : screenWidth,
-  
+
   // Hauteurs de composants
   buttonHeight: {
     sm: 32,
@@ -230,13 +227,13 @@ export const dimensions = {
     lg: 48,
     xl: 56,
   },
-  
+
   inputHeight: {
     sm: 32,
     base: 40,
     lg: 48,
   },
-  
+
   // Icônes
   iconSize: {
     xs: 12,
@@ -255,7 +252,7 @@ export const animations = {
     normal: 300,
     slow: 500,
   },
-  
+
   easing: {
     easeInOut: 'ease-in-out',
     easeIn: 'ease-in',
@@ -272,9 +269,23 @@ export const breakpoints = {
   xl: 1200,
 };
 
-// Thème par défaut
+// Thème par défaut avec couleurs simplifiées pour compatibilité
 export const theme = {
-  colors,
+  colors: {
+    ...colors,
+    // Ajout de couleurs simplifiées pour compatibilité
+    primary: colors.primary[500],
+    secondary: colors.secondary[500],
+    accent: colors.accent[500],
+    white: '#FFFFFF',
+    black: '#000000',
+    // Ajout des couleurs manquantes pour compatibilité
+    textSecondary: colors.text.secondary,
+    success: colors.success,
+    error: colors.error,
+    warning: colors.warning,
+    info: colors.info,
+  },
   typography,
   spacing,
   borderRadius,
@@ -291,7 +302,7 @@ export const darkTheme = {
     ...colors,
     primary: {
       ...colors.primary,
-      500: '#4CAF50', // Vert plus clair pour le mode sombre
+      500: '#0DCAA8', // Vert plus clair pour le mode sombre
     },
     background: {
       primary: '#121212',
@@ -324,24 +335,24 @@ export const themeUtils = {
     const b = parseInt(hex.substr(4, 2), 16);
     return `rgba(${r}, ${g}, ${b}, ${opacity})`;
   },
-  
+
   // Calculer un padding responsive
   responsivePadding: (base: number) => {
     return screenWidth > breakpoints.md ? base * 1.5 : base;
   },
-  
+
   // Calculer une taille de police responsive
   responsiveFontSize: (base: number) => {
     return screenWidth > breakpoints.md ? base * 1.1 : base;
   },
-  
+
   // Vérifier si c'est un grand écran
   isLargeScreen: () => screenWidth > breakpoints.md,
-  
+
   // Obtenir la hauteur disponible (sans header/tabs)
   getAvailableHeight: () => {
     return screenHeight - dimensions.headerHeight - dimensions.tabBarHeight;
   },
 };
 
-export default theme; 
+export default theme;

@@ -1,87 +1,68 @@
-import "dotenv/config";
+require('dotenv').config();
 
-export default {
+module.exports = {
   expo: {
-    name: "Livraison Afrique",
-    slug: "livraison-afrique",
+    name: "Mientior - Livraison Afrique",
+    slug: "mientior-livraison-afrique",
     version: "1.0.0",
-    sdkVersion: "53.0.0",
+    main: "index.js",
     orientation: "portrait",
+    platforms: ["ios", "android", "web"],
     icon: "./assets/icon.png",
     userInterfaceStyle: "light",
+    newArchEnabled: true,
+    scheme: "mientior",
+    description: "Plateforme de livraison connectant clients, marchands et livreurs à travers l'Afrique",
     splash: {
-      image: "./assets/splash.png",
+      image: "./assets/splash-icon.png",
       resizeMode: "contain",
-      backgroundColor: "#2E7D32"
+      backgroundColor: "#0DCAA8"
     },
     assetBundlePatterns: [
       "**/*"
     ],
     ios: {
       supportsTablet: true,
-      bundleIdentifier: "com.livraisonafrique.mobile",
-      infoPlist: {
-        NSLocationWhenInUseUsageDescription: "Cette app utilise la géolocalisation pour optimiser les livraisons",
-        NSLocationAlwaysAndWhenInUseUsageDescription: "Cette app utilise la géolocalisation pour optimiser les livraisons",
-        NSCameraUsageDescription: "Cette app utilise l'appareil photo pour scanner les codes QR et prendre des photos de livraison",
-        NSMicrophoneUsageDescription: "Cette app utilise le microphone pour les notifications vocales",
-        NSPhotoLibraryUsageDescription: "Cette app accède à vos photos pour les images de profil et preuves de livraison"
-      }
+      bundleIdentifier: "com.mientior.livraison",
+      buildNumber: "1"
     },
     android: {
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
-        backgroundColor: "#2E7D32"
+        backgroundColor: "#0DCAA8"
       },
-      package: "com.livraisonafrique.mobile",
+      edgeToEdgeEnabled: true,
+      softwareKeyboardLayoutMode: "pan",
+      package: "com.mientior.livraison",
+      versionCode: 1,
       permissions: [
-        "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
+        "ACCESS_COARSE_LOCATION",
         "CAMERA",
-        "RECORD_AUDIO",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
-        "VIBRATE",
-        "WAKE_LOCK",
-        "RECEIVE_BOOT_COMPLETED"
-      ],
-      config: {
-        googleMaps: {
-          apiKey: process.env.GOOGLE_MAPS_API_KEY
-        }
-      }
+        "NOTIFICATIONS"
+      ]
     },
     web: {
-      favicon: "./assets/favicon.png"
+      favicon: "./assets/favicon.png",
+      bundler: "metro"
     },
     plugins: [
-      "expo-location",
-      "expo-notifications",
-      "expo-camera",
-      "expo-image-picker",
+      // "expo-camera",
+      // "expo-notifications",
       [
         "expo-build-properties",
         {
           android: {
-            compileSdkVersion: 34,
-            targetSdkVersion: 34,
-            buildToolsVersion: "34.0.0"
-          },
-          ios: {
-            deploymentTarget: "15.1"
+            enableProguardInReleaseBuilds: true,
+            enableShrinkResourcesInReleaseBuilds: true
           }
         }
       ]
     ],
     extra: {
       eas: {
-        projectId: "your-project-id-here"
-      },
-      supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
-      supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-      googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY
-    },
-    owner: "votre-organisation"
+        projectId: "3109c06c-5ec5-47a3-a214-7a15339a0f85"
+      }
+    }
   }
-}; 
+};

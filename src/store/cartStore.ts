@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Panier, PanierItem, Produit, Etablissement } from '../types';
+import { Panier, PanierItem, Produit, merchant } from '../types';
 
 interface CartState {
   panier: Panier | null;
@@ -12,7 +12,7 @@ interface CartState {
   updateQuantity: (produitId: string, quantite: number) => void;
   updateNotes: (produitId: string, notes: string) => void;
   clearCart: () => void;
-  setEtablissement: (etablissement: Etablissement) => void;
+  setmerchant: (merchant: merchant) => void;
   calculateTotal: () => void;
   
   // Getters
@@ -37,7 +37,7 @@ export const useCartStore = create<CartState>()(
         // Si le panier est vide, l'initialiser
         if (!panier) {
           const nouveauPanier: Panier = {
-            etablissement_id: produit.etablissement_id,
+            merchant_id: produit.merchant_id,
             items: [{
               produit,
               quantite,
@@ -169,18 +169,18 @@ export const useCartStore = create<CartState>()(
         set({ panier: null });
       },
 
-      setEtablissement: (etablissement: Etablissement) => {
+      setmerchant: (merchant: merchant) => {
         const { panier } = get();
         
-        if (panier && panier.etablissement_id !== etablissement.id) {
+        if (panier && panier.merchant_id !== merchant.id) {
           // Si le panier contient des items d'un autre établissement, le vider
           set({ panier: null });
         }
         
         set({
           panier: {
-            etablissement_id: etablissement.id,
-            etablissement,
+            merchant_id: merchant.id,
+            merchant,
             items: panier?.items || [],
             sous_total: panier?.sous_total || 0,
             devise: panier?.devise || 'XOF'
@@ -227,7 +227,7 @@ export const useCartStore = create<CartState>()(
         if (!panier || panier.items.length === 0) return true;
         
         // Si le produit est du même établissement, on peut l'ajouter
-        return panier.etablissement_id === produit.etablissement_id;
+        return panier.merchant_id === produit.merchant_id;
       },
     }),
     {

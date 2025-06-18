@@ -1,0 +1,16 @@
+{
+  "name": "mientior-scripts",
+  "version": "1.0.0",
+  "description": "Scripts utilitaires pour la gestion de la base de données Supabase",
+  "main": "run-migrations.js",
+  "scripts": {
+    "db:migrate": "node run-migrations.js",
+    "db:update-refs": "node update-references.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.8",
+    "dotenv": "^16.5.0",
+    "node-fetch": "^3.3.2"
+  },
+  "type": "module"
+}

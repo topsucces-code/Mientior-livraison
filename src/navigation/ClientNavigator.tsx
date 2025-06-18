@@ -6,13 +6,28 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { ClientStackParamList } from '../types';
 import { colors, dimensions, typography, spacing } from '../constants/theme';
-import { useCartStore } from '../store/cartStore';
+import { useCart } from '../hooks/useCartWrapper';
 
 // Écrans clients
 import HomeScreen from '../screens/client/HomeScreen';
 import SearchScreen from '../screens/client/SearchScreen';
 import OrdersScreen from '../screens/client/OrdersScreen';
 import ProfileScreen from '../screens/client/ProfileScreen';
+import LocationScreenClean from '../screens/client/LocationScreenClean';
+import CartScreen from '../screens/client/CartScreen';
+import { RestaurantDetailScreen } from '../screens/client/RestaurantDetailScreen';
+import ServiceTypeScreen from '../screens/client/ServiceTypeScreen';
+import OrderTrackingScreen from '../screens/client/OrderTrackingScreen';
+import AddressesScreen from '../screens/client/AddressesScreen';
+import AddAddressScreen from '../screens/client/AddAddressScreen';
+import NotificationsScreen from '../screens/client/NotificationsScreen';
+import PaymentScreen from '../screens/client/PaymentScreen';
+import CategoryRestaurantsScreen from '../screens/client/CategoryRestaurantsScreen';
+import ProductDetailScreen from '../screens/client/ProductDetailScreen';
+import RestaurantListScreen from '../screens/client/RestaurantListScreen';
+import CheckoutScreen from '../screens/client/CheckoutScreen';
+import HelpScreen from '../screens/client/HelpScreen';
+
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator<ClientStackParamList>();
@@ -32,8 +47,8 @@ const TabBarBadge: React.FC<{ count: number }> = ({ count }) => {
 
 // Navigation par onglets
 const TabNavigator: React.FC = () => {
-  const { getTotalItems } = useCartStore();
-  const cartItemsCount = getTotalItems();
+  const { totalItems } = useCart();
+  const cartItemsCount = totalItems;
 
   return (
     <Tab.Navigator
@@ -74,10 +89,10 @@ const TabNavigator: React.FC = () => {
         headerShown: false,
       })}
     >
-      <Tab.Screen 
-        name="Home" 
+      <Tab.Screen
+        name="Home"
         component={HomeScreen}
-        options={{ 
+        options={{
           title: 'Accueil',
           tabBarLabel: 'Accueil'
         }}
@@ -98,14 +113,15 @@ const TabNavigator: React.FC = () => {
           tabBarLabel: 'Commandes'
         }}
       />
-      <Tab.Screen 
-        name="Profile" 
+      <Tab.Screen
+        name="Profile"
         component={ProfileScreen}
-        options={{ 
+        options={{
           title: 'Profil',
           tabBarLabel: 'Profil'
         }}
       />
+
     </Tab.Navigator>
   );
 };
@@ -137,84 +153,140 @@ const ClientNavigator: React.FC = () => {
       />
       
       {/* Écrans de détail avec navigation en pile */}
-      <Stack.Screen 
-        name="Establishment" 
-        component={SearchScreen} // À remplacer par EstablishmentScreen
-        options={{ 
+      <Stack.Screen
+        name="Establishment"
+        component={RestaurantDetailScreen}
+        options={{
           title: 'Restaurant',
-          headerShown: true,
+          headerShown: false,
         }}
       />
-      
-      <Stack.Screen 
-        name="Product" 
-        component={SearchScreen} // À remplacer par ProductScreen
-        options={{ 
-          title: 'Produit',
-          headerShown: true,
+
+      <Stack.Screen
+        name="CategoryRestaurants"
+        component={CategoryRestaurantsScreen}
+        options={{
+          title: 'Restaurants',
+          headerShown: false,
         }}
       />
-      
-      <Stack.Screen 
-        name="Cart" 
-        component={SearchScreen} // À remplacer par CartScreen
-        options={{ 
+
+      <Stack.Screen
+        name="ServiceTypes"
+        component={ServiceTypeScreen}
+        options={{
+          title: 'Types de Services',
+          headerShown: false,
+        }}
+      />
+
+      <Stack.Screen
+        name="RestaurantList"
+        component={RestaurantListScreen}
+        options={{
+          title: 'Restaurants & Boutiques',
+          headerShown: false,
+        }}
+      />
+
+      <Stack.Screen
+        name="Product"
+        component={ProductDetailScreen}
+        options={{
+          title: 'Détails du produit',
+          headerShown: false,
+        }}
+      />
+
+      <Stack.Screen
+        name="Cart"
+        component={CartScreen}
+        options={{
           title: 'Panier',
-          headerShown: true,
+          headerShown: false,
+        }}
+      />
+
+      <Stack.Screen
+        name="CartScreen"
+        component={CartScreen}
+        options={{
+          title: 'Panier',
+          headerShown: false,
         }}
       />
       
-      <Stack.Screen 
-        name="Checkout" 
-        component={SearchScreen} // À remplacer par CheckoutScreen
-        options={{ 
-          title: 'Commande',
-          headerShown: true,
+      <Stack.Screen
+        name="Checkout"
+        component={CheckoutScreen}
+        options={{
+          title: 'Finaliser la commande',
+          headerShown: false,
         }}
       />
       
-      <Stack.Screen 
-        name="OrderTracking" 
-        component={SearchScreen} // À remplacer par OrderTrackingScreen
-        options={{ 
+      <Stack.Screen
+        name="OrderTracking"
+        component={OrderTrackingScreen}
+        options={{
           title: 'Suivi de commande',
-          headerShown: true,
+          headerShown: false,
         }}
       />
       
-      <Stack.Screen 
-        name="Addresses" 
-        component={SearchScreen} // À remplacer par AddressesScreen
-        options={{ 
+      <Stack.Screen
+        name="Location"
+        component={LocationScreenClean}
+        options={{
+          title: 'Localisation',
+          headerShown: false,
+        }}
+      />
+
+
+
+      <Stack.Screen
+        name="Addresses"
+        component={AddressesScreen}
+        options={{
           title: 'Mes adresses',
-          headerShown: true,
+          headerShown: false,
         }}
       />
-      
-      <Stack.Screen 
-        name="AddAddress" 
-        component={SearchScreen} // À remplacer par AddAddressScreen
-        options={{ 
+
+      <Stack.Screen
+        name="AddAddress"
+        component={AddAddressScreen}
+        options={{
           title: 'Ajouter une adresse',
-          headerShown: true,
+          headerShown: false,
         }}
       />
-      
-      <Stack.Screen 
-        name="Notifications" 
-        component={SearchScreen} // À remplacer par NotificationsScreen
-        options={{ 
+
+      <Stack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{
           title: 'Notifications',
-          headerShown: true,
+          headerShown: false,
+        }}
+      />
+
+      <Stack.Screen
+        name="Payment"
+        component={PaymentScreen}
+        options={{
+          title: 'Paiement',
+          headerShown: false,
         }}
       />
       
-      <Stack.Screen 
-        name="Help" 
-        component={SearchScreen} // À remplacer par HelpScreen
-        options={{ 
-          title: 'Aide',
-          headerShown: true,
+      <Stack.Screen
+        name="Help"
+        component={HelpScreen}
+        options={{
+          title: 'Aide et Support',
+          headerShown: false,
         }}
       />
     </Stack.Navigator>
