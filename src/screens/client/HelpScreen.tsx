@@ -14,6 +14,8 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../constants/theme';
+import { useFaqsQuery, useSubmitFeedbackMutation } from '../../hooks/useFaqsQuery';
+import { ActivityIndicator } from 'react-native';
 
 // Types pour les FAQ
 interface FAQItem {
@@ -32,6 +34,8 @@ interface HelpCategory {
 
 export const HelpScreen: React.FC = () => {
   const navigation = useNavigation();
+  const { faqs: faqItems, loading: loadingFaqs, error: faqsError } = useFaqsQuery();
+  const { submitFeedbackAsync, isSubmitting } = useSubmitFeedbackMutation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [expandedFAQ, setExpandedFAQ] = useState<string | null>(null);
@@ -47,57 +51,6 @@ export const HelpScreen: React.FC = () => {
     { id: 'account', name: 'Compte', icon: 'person-outline', color: '#4CAF50' },
   ];
 
-  // Questions fréquemment posées
-  const faqItems: FAQItem[] = [
-    {
-      id: '1',
-      category: 'orders',
-      question: 'Comment passer une commande ?',
-      answer: 'Pour passer une commande, parcourez nos restaurants, ajoutez des articles à votre panier, puis cliquez sur "Commander". Suivez les étapes pour choisir votre adresse de livraison et votre méthode de paiement.',
-    },
-    {
-      id: '2',
-      category: 'orders',
-      question: 'Puis-je modifier ma commande après l\'avoir passée ?',
-      answer: 'Vous pouvez modifier votre commande dans les 5 minutes suivant sa confirmation, à condition qu\'elle ne soit pas encore en préparation. Contactez-nous immédiatement pour toute modification.',
-    },
-    {
-      id: '3',
-      category: 'delivery',
-      question: 'Combien de temps prend la livraison ?',
-      answer: 'Le temps de livraison varie entre 30 et 60 minutes selon votre localisation et la charge du restaurant. Vous pouvez suivre votre commande en temps réel dans l\'application.',
-    },
-    {
-      id: '4',
-      category: 'delivery',
-      question: 'Quels sont les frais de livraison ?',
-      answer: 'Les frais de livraison varient entre 1000 et 2500 FCFA selon la distance et l\'option de livraison choisie. La livraison est gratuite pour les commandes supérieures à 15000 FCFA.',
-    },
-    {
-      id: '5',
-      category: 'payment',
-      question: 'Quels moyens de paiement acceptez-vous ?',
-      answer: 'Nous acceptons Orange Money, MTN Mobile Money, Wave et le paiement à la livraison. Tous les paiements sont sécurisés et protégés.',
-    },
-    {
-      id: '6',
-      category: 'payment',
-      question: 'Que faire si mon paiement échoue ?',
-      answer: 'Si votre paiement échoue, vérifiez votre solde et réessayez. Si le problème persiste, contactez notre support client ou utilisez une autre méthode de paiement.',
-    },
-    {
-      id: '7',
-      category: 'account',
-      question: 'Comment créer un compte ?',
-      answer: 'Téléchargez l\'application, cliquez sur "S\'inscrire", entrez votre numéro de téléphone et suivez les instructions. Vous recevrez un code de vérification par SMS.',
-    },
-    {
-      id: '8',
-      category: 'account',
-      question: 'Comment réinitialiser mon mot de passe ?',
-      answer: 'Sur l\'écran de connexion, cliquez sur "Mot de passe oublié", entrez votre email ou numéro de téléphone, et suivez les instructions pour réinitialiser votre mot de passe.',
-    },
-  ];
 
   // Filtrer les FAQ selon la catégorie et la recherche
   const filteredFAQs = faqItems.filter(item => {
@@ -114,26 +67,35 @@ export const HelpScreen: React.FC = () => {
   };
 
   // Envoi de feedback
-  const submitFeedback = () => {
+  const submitFeedback = async () => {
     if (!feedbackText.trim()) {
       Alert.alert('Erreur', 'Veuillez saisir votre message avant d\'envoyer.');
       return;
     }
 
-    // Simulation d'envoi de feedback (à remplacer par Supabase)
-    Alert.alert(
-      'Merci !',
-      'Votre message a été envoyé. Notre équipe vous répondra dans les plus brefs délais.',
-      [
-        {
-          text: 'OK',
-          onPress: () => {
-            setFeedbackText('');
-            setShowFeedbackForm(false);
-          },
-        },
-      ]
-    );
+    try {
+      const result = await submitFeedbackAsync(feedbackText);
+
+      if (result.success) {
+        Alert.alert(
+          'Merci !',
+          'Votre message a été envoyé. Notre équipe vous répondra dans les plus brefs délais.',
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                setFeedbackText('');
+                setShowFeedbackForm(false);
+              },
+            },
+          ]
+        );
+      } else {
+        Alert.alert('Erreur', result.error || 'Une erreur est survenue lors de l\'envoi.');
+      }
+    } catch (error) {
+      Alert.alert('Erreur', 'Une erreur inattendue est survenue.');
+    }
   };
 
   // Actions de contact
@@ -264,7 +226,15 @@ export const HelpScreen: React.FC = () => {
         {/* FAQ */}
         <View style={styles.faqSection}>
           <Text style={styles.sectionTitle}>Questions fréquentes</Text>
-          {filteredFAQs.length > 0 ? (
+          {loadingFaqs ? (
+            <ActivityIndicator size="large" color={theme.colors.primary[500]} style={{ marginVertical: 20 }} />
+          ) : faqsError ? (
+            <View style={styles.noResultsContainer}>
+              <Ionicons name="cloud-offline-outline" size={48} color="#ccc" />
+              <Text style={styles.noResultsText}>Erreur de chargement</Text>
+              <Text style={styles.noResultsSubtext}>{faqsError}</Text>
+            </View>
+          ) : filteredFAQs.length > 0 ? (
             filteredFAQs.map(renderFAQ)
           ) : (
             <View style={styles.noResultsContainer}>
@@ -304,10 +274,13 @@ export const HelpScreen: React.FC = () => {
                 textAlignVertical="top"
               />
               <TouchableOpacity
-                style={styles.feedbackButton}
+                style={[styles.feedbackButton, isSubmitting && styles.feedbackButtonDisabled]}
                 onPress={submitFeedback}
+                disabled={isSubmitting}
               >
-                <Text style={styles.feedbackButtonText}>Envoyer le message</Text>
+                <Text style={styles.feedbackButtonText}>
+                  {isSubmitting ? 'Envoi en cours...' : 'Envoyer le message'}
+                </Text>
               </TouchableOpacity>
             </View>
           )}
@@ -533,6 +506,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     minHeight: 48, // WCAG 2.1 AA touch target
+  },
+  feedbackButtonDisabled: {
+    backgroundColor: '#B0B0B0',
   },
   feedbackButtonText: {
     color: theme.colors.white,

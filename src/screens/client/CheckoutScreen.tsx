@@ -16,6 +16,8 @@ import { theme } from '../../constants/theme';
 import { useCart } from '../../hooks/useCartWrapper';
 import { useAuthStore } from '../../store/authStore';
 import { useOrdersQuery } from '../../hooks/useOrdersQuery';
+import { useAddresses } from '../../hooks/useUserAddressesQuery';
+import { ActivityIndicator } from 'react-native';
 
 // Types pour le checkout
 interface DeliveryAddress {
@@ -23,7 +25,7 @@ interface DeliveryAddress {
   label: string;
   address: string;
   details?: string;
-  isDefault: boolean;
+  is_default: boolean;
 }
 
 interface PaymentMethod {
@@ -55,9 +57,11 @@ export const CheckoutScreen: React.FC = () => {
     clearCart,
   } = useCart();
   const { createOrder, creatingOrder, createError } = useOrdersQuery();
+  const { addresses: deliveryAddresses, loading: loadingAddresses, error: addressesError } = useAddresses();
+
 
   // États du checkout
-  const [selectedAddress, setSelectedAddress] = useState<string>('1');
+  const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('1');
   const [selectedDeliveryOption, setSelectedDeliveryOption] = useState<string>('1');
   const [specialInstructions, setSpecialInstructions] = useState('');
@@ -67,23 +71,14 @@ export const CheckoutScreen: React.FC = () => {
   // Utiliser l'état de création de commande du hook
   const isProcessing = creatingOrder;
 
-  // Données mock pour les adresses (à remplacer par Supabase)
-  const deliveryAddresses: DeliveryAddress[] = [
-    {
-      id: '1',
-      label: 'Domicile',
-      address: 'Plateau, Rue des Jardins, Abidjan',
-      details: 'Immeuble bleu, 3ème étage, Appartement 12',
-      isDefault: true,
-    },
-    {
-      id: '2',
-      label: 'Bureau',
-      address: 'Cocody, Boulevard Lagunaire, Abidjan',
-      details: 'Tour CIPREL, 15ème étage, Bureau 1502',
-      isDefault: false,
-    },
-  ];
+  useEffect(() => {
+    if (deliveryAddresses && deliveryAddresses.length > 0) {
+      const defaultAddress = deliveryAddresses.find(a => a.is_default) || deliveryAddresses[0];
+      if (defaultAddress) {
+        setSelectedAddress(defaultAddress.id);
+      }
+    }
+  }, [deliveryAddresses]);
 
   // Méthodes de paiement africaines
   const paymentMethods: PaymentMethod[] = [
@@ -237,7 +232,7 @@ export const CheckoutScreen: React.FC = () => {
         <View style={styles.optionHeader}>
           <Ionicons name="location-outline" size={20} color="#0DCAA8" />
           <Text style={styles.optionTitle}>{address.label}</Text>
-          {address.isDefault && (
+          {address.is_default && (
             <View style={styles.defaultBadge}>
               <Text style={styles.defaultBadgeText}>Par défaut</Text>
             </View>
@@ -335,8 +330,17 @@ export const CheckoutScreen: React.FC = () => {
         {/* Adresse de livraison */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Adresse de livraison</Text>
-          {deliveryAddresses.map(renderAddressOption)}
-          <TouchableOpacity style={styles.addButton}>
+          {loadingAddresses ? (
+            <ActivityIndicator size="large" color={theme.colors.primary[500]} />
+          ) : addressesError ? (
+            <Text style={styles.errorText}>{addressesError}</Text>
+          ) : (
+            deliveryAddresses.map(renderAddressOption)
+          )}
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => navigation.navigate('AddAddress', { from: 'Checkout' })}
+          >
             <Ionicons name="add-outline" size={20} color="#0DCAA8" />
             <Text style={styles.addButtonText}>Ajouter une nouvelle adresse</Text>
           </TouchableOpacity>
@@ -459,6 +463,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border.light,
     marginTop: 50, // Status bar spacing
+  },
+  errorText: {
+    color: theme.colors.error,
+    textAlign: 'center',
+    marginVertical: 10,
   },
   backButton: {
     width: 44,
